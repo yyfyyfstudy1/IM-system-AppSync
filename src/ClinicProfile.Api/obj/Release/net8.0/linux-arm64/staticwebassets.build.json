@@ -1,0 +1,11 @@
+{
+  "Version": 1,
+  "Hash": "g53URp0PUFWjiq5pexygBGxGvdY6Nq5urWAX3J5YmSI=",
+  "Source": "ClinicProfile.Api",
+  "BasePath": "_content/ClinicProfile.Api",
+  "Mode": "Default",
+  "ManifestType": "Build",
+  "ReferencedProjectsConfiguration": [],
+  "DiscoveryPatterns": [],
+  "Assets": []
+}
