@@ -1,0 +1,84 @@
+# IDE 和编辑器
+.idea/
+.vs/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.userprefs
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# Build results
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa]rm/
+[Aa]rm64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+# Publish outputs
+publish/
+*.zip
+
+# Python
+venv/
+env/
+ENV/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.py[cod]
+*$py.class
+pip-log.txt
+pip-delete-this-directory.txt
+.pytest_cache/
+
+# Terraform
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+.terraform/
+.terraform.lock.hcl
+*.tfvars
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Logs and databases
+*.log
+*.sql
+*.sqlite
+*.db
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Secrets and credentials
+*.pem
+*.key
+.env
+.env.local
+secrets.json
+appsettings.*.json
+!appsettings.json
+
