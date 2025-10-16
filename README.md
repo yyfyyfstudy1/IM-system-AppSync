@@ -1,279 +1,402 @@
-# API Gateway + Lambda(.NET 8 + Hot Chocolate GraphQL) + RDS for SQL Server + Secrets Manager
+# GraphQL Clinic Profile API with AI-Powered Page Generation
 
-这是一个完整的**能直接跑起来**的最小可用示例，包含：
+A production-ready **serverless healthcare API** built with .NET 8, GraphQL, AWS Lambda, and OpenAI integration.
 
-- **Terraform**：一键建好 API Gateway、Lambda、RDS(SQL Server Express)、Security Group、IAM、Secrets
-- **.NET 8 代码**：Hot Chocolate GraphQL（`/graphql`），查询 `patientProfile(patientId)`，从 SQL Server 读数据
-- **SQL 假数据脚本**：可用 AWS 控制台 Query Editor v2 或任何 SQL 客户端执行
+## 🌟 Features
 
-> ⚠️ **安全提醒**：为了快速上手，RDS 被设为 **Publicly Accessible（仅演示环境用）**，安全组 1433 端口对外开放。上线前请务必改为私网 VPC + 精确放行。
+- **GraphQL API** - Hot Chocolate GraphQL server with queries and mutations
+- **Patient Management** - Full CRUD operations for patient records
+- **AI Page Generation** - Generate custom pages using OpenAI GPT-4
+- **AWS Serverless** - Lambda functions with API Gateway
+- **Database** - AWS RDS for MySQL with Secrets Manager integration
+- **Infrastructure as Code** - Terraform for complete AWS setup
 
-## 📁 项目结构
+## 📁 Project Structure
 
 ```
-demo-api-gw-lambda-graphql-sqlserver/
-├─ terraform/                    # Terraform 基础设施代码
+IM-system-AppSync/
+├─ terraform/                    # Terraform infrastructure code
 │  ├─ main.tf
 │  ├─ variables.tf
 │  └─ outputs.tf
-├─ src/ClinicProfile.Api/        # .NET 8 Lambda 函数
+├─ src/ClinicProfile.Api/        # .NET 8 Lambda function
 │  ├─ ClinicProfile.Api.csproj
 │  ├─ Program.cs
 │  ├─ LambdaEntryPoint.cs
 │  ├─ Graph/
-│  │  ├─ Query.cs
-│  │  └─ Types.cs
+│  │  ├─ Query.cs              # GraphQL queries
+│  │  ├─ Mutation.cs           # GraphQL mutations
+│  │  └─ Types.cs              # GraphQL type definitions
 │  ├─ Data/
-│  │  ├─ PatientRepository.cs
-│  │  └─ DbModels.cs
+│  │  ├─ PatientRepository.cs  # Data access layer
+│  │  └─ DbModels.cs           # Database models
+│  ├─ Services/
+│  │  └─ OpenAIPageGeneratorService.cs  # AI page generation
 │  └─ appsettings.json
-├─ sql/                          # SQL 数据库脚本
+├─ sql/                          # SQL database scripts
 │  ├─ 01-create-database.sql
 │  ├─ 02-create-tables.sql
 │  ├─ 03-insert-sample-data.sql
-│  └─ complete-setup.sql
-├─ scripts/                      # 构建和部署脚本
+│  ├─ 04-create-patients-table.sql
+│  └─ mysql-setup.sql
+├─ scripts/                      # Build and deployment scripts
 │  ├─ build.sh
 │  ├─ deploy.sh
 │  ├─ destroy.sh
 │  └─ test-graphql.sh
-└─ publish/                      # 构建输出目录
+└─ publish/                      # Build output directory
 ```
 
-## 🚀 快速开始
+## 🚀 Quick Start
 
-### 前置要求
+### Prerequisites
 
 - **Terraform** v1.5+
 - **.NET 8 SDK**
-- **AWS CLI** 已配置凭证
-- **jq**（用于测试脚本）
+- **AWS CLI** configured with credentials
+- **OpenAI API Key** for AI features
+- **jq** (for test scripts)
 
-### 1. 构建 Lambda 包
+### 1. Build Lambda Package
 
 ```bash
 ./scripts/build.sh
 ```
 
-### 2. 部署到 AWS
+### 2. Deploy to AWS
 
 ```bash
 ./scripts/deploy.sh
 ```
 
-### 3. 设置数据库
+### 3. Configure OpenAI
 
-部署完成后，Terraform 会输出 RDS 端点地址。使用 AWS 控制台的 Query Editor v2 连接到数据库，执行：
-
-```sql
--- 执行完整设置脚本
--- 文件位置: sql/complete-setup.sql
-```
-
-### 4. 测试 API
+Set the OpenAI API key as an environment variable:
 
 ```bash
-# 使用部署输出的 API URL 进行测试
+# For Lambda deployment
+aws lambda update-function-configuration \
+  --function-name clinic-demo-api \
+  --environment "Variables={OPENAI_API_KEY=your-api-key-here,SECRET_NAME=...,REGION=...}"
+
+# For local development
+export OPENAI_API_KEY=your-api-key-here
+```
+
+Or update `appsettings.json`:
+
+```json
+{
+  "OpenAI": {
+    "ApiKey": "your-api-key-here"
+  }
+}
+```
+
+### 4. Setup Database
+
+After deployment, Terraform outputs the RDS endpoint. Use AWS Query Editor v2 to execute:
+
+```sql
+-- Execute the complete setup script
+-- Location: sql/mysql-setup.sql
+```
+
+### 5. Test API
+
+```bash
 ./scripts/test-graphql.sh https://your-api-url.execute-api.region.amazonaws.com
 ```
 
-## 🔧 详细说明
+## 📊 GraphQL API
 
-### Terraform 配置
+### Queries
 
-- **RDS SQL Server Express**：`db.t3.micro` 实例，20GB 存储
-- **Lambda 函数**：.NET 8 运行时，ARM64 架构
-- **API Gateway HTTP API**：支持 `/graphql` 和 `/` 路由
-- **Secrets Manager**：存储数据库凭据
-- **IAM 角色**：Lambda 执行和 Secrets 访问权限
-
-### .NET 8 应用
-
-- **Hot Chocolate GraphQL**：提供 GraphQL 端点
-- **Dapper**：轻量级 ORM，用于 SQL Server 查询
-- **AWS Secrets Manager**：安全获取数据库凭据
-- **Lambda 集成**：通过 API Gateway 触发
-
-### GraphQL Schema
-
-```graphql
-type Query {
-  patientProfile(patientId: String!): PatientProfile
-}
-
-type PatientProfile {
-  patientId: String!
-  cases: [CaseItem!]!
-  prescriptions: [PrescriptionItem!]!
-  visitedDoctors: [DoctorVisitItem!]!
-  posts: [PostItem!]!
-  updatedAt: DateTime!
-}
-
-type CaseItem {
-  id: String!
-  hospital: String!
-  date: DateTime
-  summary: String
-}
-
-type PrescriptionItem {
-  id: String!
-  drug: String!
-  dosage: String!
-  issuedAt: DateTime
-}
-
-type DoctorVisitItem {
-  doctorId: String!
-  doctorName: String!
-  department: String!
-  lastVisitAt: DateTime
-}
-
-type PostItem {
-  id: String!
-  title: String!
-  excerpt: String
-  publishedAt: DateTime
-}
-```
-
-### 示例查询
-
+#### Get Patient Profile
 ```graphql
 query {
   patientProfile(patientId: "p-001") {
     patientId
-    cases { 
-      id 
-      hospital 
-      date 
-      summary 
-    }
-    prescriptions { 
-      id 
-      drug 
-      dosage 
-      issuedAt 
-    }
-    visitedDoctors { 
-      doctorId 
-      doctorName 
-      department 
-      lastVisitAt 
-    }
-    posts { 
-      id 
-      title 
-      excerpt 
-      publishedAt 
-    }
+    cases { id hospital date summary }
+    prescriptions { id drug dosage issuedAt }
+    visitedDoctors { doctorId doctorName department lastVisitAt }
+    posts { id title excerpt publishedAt }
     updatedAt
   }
 }
 ```
 
-## 🛠️ 开发指南
+#### Get Single Patient
+```graphql
+query {
+  patient(patientId: "p-001") {
+    id
+    name
+    email
+    phone
+    dateOfBirth
+    gender
+    address
+    createdAt
+    updatedAt
+  }
+}
+```
 
-### 本地开发
+#### Get All Patients
+```graphql
+query {
+  patients {
+    id
+    name
+    email
+    phone
+  }
+}
+```
 
-1. **修改代码**：编辑 `src/ClinicProfile.Api/` 下的文件
-2. **重新构建**：运行 `./scripts/build.sh`
-3. **重新部署**：运行 `./scripts/deploy.sh`
+### Mutations
 
-### 添加新的 GraphQL 查询
+#### Create Patient
+```graphql
+mutation {
+  createPatient(input: {
+    name: "Jane Smith"
+    email: "jane@example.com"
+    phone: "+61-400-123-789"
+    dateOfBirth: "1990-05-20"
+    gender: "Female"
+    address: "456 Kent St, Sydney NSW 2000"
+  }) {
+    patient {
+      id
+      name
+      email
+    }
+    message
+  }
+}
+```
 
-1. 在 `Graph/Query.cs` 中添加新方法
-2. 在 `Graph/Types.cs` 中定义返回类型
-3. 在 `Data/PatientRepository.cs` 中添加数据访问逻辑
+#### Update Patient
+```graphql
+mutation {
+  updatePatient(input: {
+    id: "p-001"
+    email: "newemail@example.com"
+    phone: "+61-400-999-888"
+  }) {
+    patient {
+      id
+      name
+      email
+      updatedAt
+    }
+    message
+  }
+}
+```
 
-### 数据库修改
+#### Delete Patient
+```graphql
+mutation {
+  deletePatient(patientId: "p-001") {
+    success
+    message
+  }
+}
+```
 
-1. 修改 `sql/` 目录下的脚本
-2. 在 RDS 中执行新的 SQL 脚本
-3. 更新 `Data/DbModels.cs` 中的模型类
+### 🤖 AI-Powered Features
 
-## 🔒 安全注意事项
+#### Generate Custom Page
+Generate HTML, Markdown, React, or Dashboard pages using AI:
 
-### 生产环境配置
+```graphql
+mutation {
+  generatePage(input: {
+    description: "Create a patient dashboard showing health metrics with charts"
+    pageType: "html"  # Options: html, markdown, react, dashboard
+  }) {
+    success
+    content
+    pageType
+    tokensUsed
+    message
+  }
+}
+```
 
-1. **RDS 安全**：
-   - 将 RDS 移到私有子网
-   - 限制安全组只允许 Lambda 访问
-   - 启用加密和备份
+**Supported Page Types:**
+- `html` - Complete responsive HTML pages with inline CSS
+- `markdown` - Well-structured Markdown content
+- `react` - React functional components with hooks
+- `dashboard` - Interactive dashboards with charts and metrics
 
-2. **Lambda 安全**：
-   - 使用 VPC 配置
-   - 最小权限原则
-   - 启用 X-Ray 跟踪
+#### Get Page Suggestions
+Get AI-powered page suggestions based on patient data:
 
-3. **API Gateway 安全**：
-   - 添加 API 密钥
-   - 配置 CORS
-   - 启用访问日志
+```graphql
+mutation {
+  getPageSuggestions(patientId: "p-001") {
+    suggestions
+    message
+  }
+}
+```
 
-### 环境变量
+**Example AI-Generated Pages:**
+- Personal health timeline
+- Medication tracker dashboard
+- Doctor appointment calendar
+- Health metrics visualization
+- Medical records summary
 
-- `SECRET_NAME`：Secrets Manager 中的密钥名称
-- `REGION`：AWS 区域
-- `RDS_ENDPOINT`：RDS 数据库端点
+## 🔧 Technical Stack
 
-## 🧪 测试
+### Backend
+- **.NET 8** - Modern C# with minimal APIs
+- **Hot Chocolate** - GraphQL server framework
+- **Dapper** - Lightweight ORM for MySQL
+- **OpenAI SDK** - GPT-4 integration for page generation
 
-### 健康检查
+### AWS Services
+- **Lambda** - Serverless compute (ARM64)
+- **API Gateway** - HTTP API endpoint
+- **RDS MySQL** - Managed database
+- **Secrets Manager** - Secure credential storage
+- **IAM** - Identity and access management
 
+### Infrastructure
+- **Terraform** - Infrastructure as Code
+- **ARM64 Architecture** - Cost-effective Lambda execution
+
+## 🛠️ Development Guide
+
+### Local Development
+
+1. **Modify code**: Edit files in `src/ClinicProfile.Api/`
+2. **Rebuild**: Run `./scripts/build.sh`
+3. **Redeploy**: Run `./scripts/deploy.sh`
+
+### Adding New GraphQL Queries
+
+1. Add method to `Graph/Query.cs`
+2. Define return types in `Graph/Types.cs`
+3. Implement data access in `Data/PatientRepository.cs`
+
+### Adding New Mutations
+
+1. Add method to `Graph/Mutation.cs`
+2. Define input/output types in `Graph/Types.cs`
+3. Implement business logic in repository or service
+
+### Database Changes
+
+1. Modify scripts in `sql/` directory
+2. Execute new SQL scripts in RDS
+3. Update models in `Data/DbModels.cs`
+
+## 🔒 Security
+
+### Production Configuration
+
+**RDS Security:**
+- Move to private subnet
+- Restrict security group to Lambda only
+- Enable encryption and backups
+- Use SSL/TLS connections
+
+**Lambda Security:**
+- Configure VPC
+- Apply principle of least privilege
+- Enable X-Ray tracing
+- Rotate secrets regularly
+
+**API Gateway Security:**
+- Add API keys or JWT authentication
+- Configure CORS properly
+- Enable access logging
+- Implement rate limiting
+
+**OpenAI Security:**
+- Store API key in Secrets Manager
+- Rotate API keys regularly
+- Monitor token usage
+- Implement request validation
+
+### Environment Variables
+
+- `SECRET_NAME` - Secrets Manager secret name
+- `REGION` - AWS region
+- `AURORA_ENDPOINT` - RDS database endpoint
+- `OPENAI_API_KEY` - OpenAI API key
+
+## 🧪 Testing
+
+### Health Check
 ```bash
 curl https://your-api-url.execute-api.region.amazonaws.com/
 ```
 
 ### GraphQL Playground
+Visit: `https://your-api-url.execute-api.region.amazonaws.com/graphql`
 
-访问：`https://your-api-url.execute-api.region.amazonaws.com/graphql`
-
-### 自动化测试
-
+### Automated Tests
 ```bash
 ./scripts/test-graphql.sh https://your-api-url.execute-api.region.amazonaws.com
 ```
 
-## 🗑️ 清理资源
+## 🗑️ Cleanup
 
 ```bash
 ./scripts/destroy.sh
 ```
 
-⚠️ **注意**：这将删除所有 AWS 资源，包括数据库中的数据。
+⚠️ **Warning**: This will delete all AWS resources including database data.
 
-## 📝 故障排除
+## 📝 Troubleshooting
 
-### 常见问题
+### Common Issues
 
-1. **Lambda 超时**：检查 RDS 连接和查询性能
-2. **数据库连接失败**：验证安全组和网络配置
-3. **GraphQL 错误**：检查 Lambda 日志和数据库数据
+1. **Lambda Timeout**: Check RDS connection and query performance
+2. **Database Connection Failed**: Verify security groups and network config
+3. **GraphQL Errors**: Check Lambda logs and database data
+4. **OpenAI Errors**: Verify API key and check rate limits
 
-### 查看日志
+### View Logs
 
 ```bash
-# 查看 Lambda 日志
+# Lambda logs
 aws logs tail /aws/lambda/clinic-demo-api --follow
 
-# 查看 API Gateway 日志
+# API Gateway logs
 aws logs tail /aws/apigateway/clinic-demo-httpapi --follow
 ```
 
-## 📚 相关文档
+## 📚 Documentation
 
-- [AWS Lambda .NET 开发指南](https://docs.aws.amazon.com/lambda/latest/dg/dotnet-programming-model.html)
-- [Hot Chocolate GraphQL 文档](https://chillicream.com/docs/hotchocolate)
+- [AWS Lambda .NET Guide](https://docs.aws.amazon.com/lambda/latest/dg/dotnet-programming-model.html)
+- [Hot Chocolate GraphQL](https://chillicream.com/docs/hotchocolate)
 - [Terraform AWS Provider](https://registry.terraform.io/providers/hashicorp/aws/latest/docs)
-- [AWS RDS SQL Server](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_SQLServer.html)
+- [OpenAI API Documentation](https://platform.openai.com/docs)
 
-## 🤝 贡献
+## 🎯 Use Cases
 
-欢迎提交 Issue 和 Pull Request！
+- **Healthcare Patient Portals** - Manage patient data and generate custom views
+- **Medical Records Systems** - Store and retrieve patient information
+- **AI-Powered Dashboards** - Generate personalized health dashboards
+- **Telemedicine Platforms** - Backend for virtual care applications
+- **Health Analytics** - Track and visualize patient health metrics
 
-## 📄 许可证
+## 🤝 Contributing
+
+Contributions are welcome! Please feel free to submit issues and pull requests.
+
+## 📄 License
 
 MIT License
+
+---
+
+**Built with ❤️ using .NET, GraphQL, and OpenAI**

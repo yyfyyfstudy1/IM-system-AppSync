@@ -1,4 +1,5 @@
 using ClinicProfile.Api.Data;
+using ClinicProfile.Api.Services;
 
 namespace ClinicProfile.Api.Graph;
 
@@ -49,6 +50,51 @@ public class Mutation
         }
 
         return new DeletePatientPayload(true, "Patient deleted successfully");
+    }
+
+    /// <summary>
+    /// Generate a custom page using AI based on user description
+    /// Supports multiple page types: html, markdown, react, dashboard
+    /// </summary>
+    public async Task<GeneratePagePayload> GeneratePage(
+        GeneratePageInput input,
+        [Service] OpenAIPageGeneratorService aiService)
+    {
+        var result = await aiService.GeneratePageAsync(input.Description, input.PageType);
+        
+        return new GeneratePagePayload(
+            result.Success,
+            result.Content,
+            result.PageType,
+            result.TokensUsed,
+            result.Message
+        );
+    }
+
+    /// <summary>
+    /// Get AI-powered page suggestions based on patient context
+    /// </summary>
+    public async Task<PageSuggestionsPayload> GetPageSuggestions(
+        string patientId,
+        [Service] PatientRepository patientRepo,
+        [Service] OpenAIPageGeneratorService aiService)
+    {
+        // Get patient data to provide context
+        var patient = await patientRepo.GetPatientByIdAsync(patientId);
+        var (cases, prescriptions, doctors, posts) = await patientRepo.GetAllAsync(patientId);
+
+        var context = $@"Patient: {patient?.Name ?? "Unknown"}
+Cases: {cases.Count} total
+Prescriptions: {prescriptions.Count} total
+Doctors visited: {doctors.Count}
+Posts created: {posts.Count}";
+
+        var suggestions = await aiService.GeneratePageSuggestionsAsync(context);
+        
+        return new PageSuggestionsPayload(
+            suggestions,
+            $"Generated {suggestions.Count} page suggestions"
+        );
     }
 }
 

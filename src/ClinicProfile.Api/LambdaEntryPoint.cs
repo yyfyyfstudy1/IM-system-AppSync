@@ -1,10 +1,12 @@
 using Amazon.Lambda.AspNetCoreServer;
 using ClinicProfile.Api.Data;
 using ClinicProfile.Api.Graph;
+using ClinicProfile.Api.Services;
 using MySqlConnector;
 using Amazon.SecretsManager;
 using Amazon.SecretsManager.Model;
 using System.Text.Json;
+using OpenAI.Chat;
 
 namespace ClinicProfile.Api;
 
@@ -45,6 +47,13 @@ public class Startup
 
             return new MySqlConnectionFactory(connStr);
         });
+
+        // OpenAI Service
+        var openAiApiKey = Environment.GetEnvironmentVariable("OPENAI_API_KEY") 
+            ?? throw new InvalidOperationException("OpenAI API Key is not configured");
+
+        services.AddSingleton(new ChatClient("gpt-4o", openAiApiKey));
+        services.AddSingleton<OpenAIPageGeneratorService>();
 
         // GraphQL with Query and Mutation types
         services

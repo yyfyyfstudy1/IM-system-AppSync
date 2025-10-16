@@ -55,3 +55,23 @@ public record CreatePatientPayload(Patient Patient, string Message);
 public record UpdatePatientPayload(Patient Patient, string Message);
 public record DeletePatientPayload(bool Success, string Message);
 
+// AI Page Generation types
+
+public record GeneratePageInput(
+    string Description,
+    string PageType = "html"  // html, markdown, react, dashboard
+);
+
+public record GeneratePagePayload(
+    bool Success,
+    string Content,
+    string PageType,
+    int TokensUsed,
+    string Message
+);
+
+public record PageSuggestionsPayload(
+    List<string> Suggestions,
+    string Message
+);
+

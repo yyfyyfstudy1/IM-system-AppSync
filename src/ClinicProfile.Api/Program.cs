@@ -1,9 +1,11 @@
 using ClinicProfile.Api.Data;
 using ClinicProfile.Api.Graph;
+using ClinicProfile.Api.Services;
 using MySqlConnector;
 using Amazon.SecretsManager;
 using Amazon.SecretsManager.Model;
 using System.Text.Json;
+using OpenAI.Chat;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -29,6 +31,14 @@ builder.Services.AddSingleton<IDbConnectionFactory>(sp =>
 
     return new MySqlConnectionFactory(connStr);
 });
+
+// OpenAI Service
+var openAiApiKey = Environment.GetEnvironmentVariable("OPENAI_API_KEY") 
+    ?? builder.Configuration["OpenAI:ApiKey"] 
+    ?? throw new InvalidOperationException("OpenAI API Key is not configured");
+
+builder.Services.AddSingleton(new ChatClient("gpt-4o", openAiApiKey));
+builder.Services.AddSingleton<OpenAIPageGeneratorService>();
 
 // GraphQL with Query and Mutation types
 builder.Services
