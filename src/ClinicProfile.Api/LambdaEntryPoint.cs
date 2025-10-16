@@ -8,22 +8,22 @@ using System.Text.Json;
 
 namespace ClinicProfile.Api;
 
-// 让 API Gateway HTTP API 调用 ASP.NET Core
+// Lambda entry point for API Gateway HTTP API to invoke ASP.NET Core
 public class LambdaEntryPoint : APIGatewayHttpApiV2ProxyFunction
 {
     protected override void Init(IWebHostBuilder builder)
     {
-        // 直接使用 Program.cs 中的配置
+        // Use the Startup class configuration
         builder.UseStartup<Startup>();
     }
 }
 
-// 完整的 Startup 类
+// Startup class for Lambda environment
 public class Startup
 {
     public void ConfigureServices(IServiceCollection services)
     {
-        // Secrets → 连接字符串工厂
+        // AWS Secrets Manager → Database connection factory
         services.AddSingleton<IDbConnectionFactory>(sp =>
         {
             var secretName = Environment.GetEnvironmentVariable("SECRET_NAME") ?? "";
@@ -46,10 +46,11 @@ public class Startup
             return new MySqlConnectionFactory(connStr);
         });
 
-        // GraphQL
+        // GraphQL with Query and Mutation types
         services
             .AddGraphQLServer()
             .AddQueryType<Query>()
+            .AddMutationType<Mutation>()
             .AddFiltering()
             .AddSorting();
 
@@ -58,7 +59,7 @@ public class Startup
 
     public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
     {
-        // 健康检查
+        // Health check and routing
         app.UseRouting();
         
         app.UseEndpoints(endpoints =>
@@ -69,5 +70,5 @@ public class Startup
     }
 }
 
-// Secrets 对象
+// Database secret model for AWS Secrets Manager
 record DbSecret(string username, string password, string database);

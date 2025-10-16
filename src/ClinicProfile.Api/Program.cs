@@ -7,7 +7,7 @@ using System.Text.Json;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Secrets → 连接字符串工厂
+// AWS Secrets Manager → Database connection factory
 builder.Services.AddSingleton<IDbConnectionFactory>(sp =>
 {
     var secretName = Environment.GetEnvironmentVariable("SECRET_NAME") ?? "";
@@ -30,10 +30,11 @@ builder.Services.AddSingleton<IDbConnectionFactory>(sp =>
     return new MySqlConnectionFactory(connStr);
 });
 
-// GraphQL
+// GraphQL with Query and Mutation types
 builder.Services
     .AddGraphQLServer()
     .AddQueryType<Query>()
+    .AddMutationType<Mutation>()
     .AddFiltering()
     .AddSorting();
 
@@ -41,23 +42,23 @@ builder.Services.AddSingleton<PatientRepository>();
 
 var app = builder.Build();
 
-// 健康检查
+// Health check endpoint
 app.MapGet("/", () => Results.Ok(new { status = "ok" }));
 
 // GraphQL endpoint
 app.MapGraphQL("/graphql");
 
-// 检查是否在 Lambda 环境中运行
+// Check if running in Lambda environment
 if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("AWS_LAMBDA_FUNCTION_NAME")))
 {
-    // 本地开发环境
+    // Local development environment
     app.Run();
 }
 else
 {
-    // Lambda 环境，不调用 app.Run()
-    // Lambda 运行时将处理请求
+    // Lambda environment - don't call app.Run()
+    // Lambda runtime will handle the requests
 }
 
-// Secrets 对象
+// Database secret model for AWS Secrets Manager
 record DbSecret(string username, string password, string database);
