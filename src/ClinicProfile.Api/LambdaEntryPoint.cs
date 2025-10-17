@@ -64,6 +64,8 @@ public class Startup
             .AddSorting();
 
         services.AddSingleton<PatientRepository>();
+        services.AddSingleton<WidgetRepository>();
+        services.AddSingleton<WidgetContentService>();
     }
 
     public void Configure(IApplicationBuilder app, IWebHostEnvironment env)

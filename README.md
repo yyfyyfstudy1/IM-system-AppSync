@@ -6,7 +6,9 @@ A production-ready **serverless healthcare API** built with .NET 8, GraphQL, AWS
 
 - **GraphQL API** - Hot Chocolate GraphQL server with queries and mutations
 - **Patient Management** - Full CRUD operations for patient records
+- **Personalized Widget System** 🎯 **NEW!** - Customizable dashboard widgets for each patient
 - **AI Page Generation** - Generate custom pages using OpenAI GPT-4
+- **AI Health Insights** - AI-powered health analysis and recommendations
 - **AWS Serverless** - Lambda functions with API Gateway
 - **Database** - AWS RDS for MySQL with Secrets Manager integration
 - **Infrastructure as Code** - Terraform for complete AWS setup
@@ -29,15 +31,18 @@ IM-system-AppSync/
 │  │  └─ Types.cs              # GraphQL type definitions
 │  ├─ Data/
 │  │  ├─ PatientRepository.cs  # Data access layer
+│  │  ├─ WidgetRepository.cs   # Widget data access
 │  │  └─ DbModels.cs           # Database models
 │  ├─ Services/
-│  │  └─ OpenAIPageGeneratorService.cs  # AI page generation
+│  │  ├─ OpenAIPageGeneratorService.cs  # AI page generation
+│  │  └─ WidgetContentService.cs        # Widget content generator
 │  └─ appsettings.json
 ├─ sql/                          # SQL database scripts
 │  ├─ 01-create-database.sql
 │  ├─ 02-create-tables.sql
 │  ├─ 03-insert-sample-data.sql
 │  ├─ 04-create-patients-table.sql
+│  ├─ 05-create-widgets-table.sql
 │  └─ mysql-setup.sql
 ├─ scripts/                      # Build and deployment scripts
 │  ├─ build.sh
@@ -251,6 +256,154 @@ mutation {
 - Doctor appointment calendar
 - Health metrics visualization
 - Medical records summary
+
+### 🎯 Personalized Widget System
+
+Create customizable dashboard profiles with modular widgets!
+
+#### Get Personalized Profile with Widgets
+```graphql
+query {
+  personalizedProfile(patientId: "p-001") {
+    patientId
+    patientName
+    widgets {
+      id
+      type
+      title
+      size
+      row
+      column
+      content
+    }
+    layoutConfig
+  }
+}
+```
+
+#### Available Widget Types
+
+Get all available widget types:
+```graphql
+query {
+  availableWidgets {
+    type
+    title
+    description
+    defaultSize
+  }
+}
+```
+
+**10 Widget Types Available:**
+1. **QuickStats** - Health overview with key metrics
+2. **RecentCases** - Recent medical cases
+3. **PrescriptionReminder** - Active prescriptions
+4. **DoctorCards** - Healthcare providers
+5. **HealthTimeline** - Visual health journey
+6. **AIInsights** - AI-powered analysis
+7. **RecentPosts** - Patient posts
+8. **HealthScore** - Overall health grade
+9. **UpcomingAppointments** - Scheduled visits
+10. **MedicationTracker** - Medication adherence
+
+#### Add Widget to Profile
+```graphql
+mutation {
+  addWidget(input: {
+    patientId: "p-001"
+    type: AIInsights
+    title: "My Health Insights"
+    size: FullWidth
+    row: 0
+    column: 0
+  }) {
+    widget {
+      id
+      type
+      title
+    }
+    message
+  }
+}
+```
+
+#### Update Widget
+```graphql
+mutation {
+  updateWidget(input: {
+    widgetId: "w-001"
+    title: "Updated Title"
+    size: Large
+    row: 1
+    column: 0
+  }) {
+    widget {
+      id
+      title
+      size
+    }
+    message
+  }
+}
+```
+
+#### Remove Widget
+```graphql
+mutation {
+  removeWidget(widgetId: "w-001") {
+    success
+    message
+  }
+}
+```
+
+#### Reorder Widgets
+```graphql
+mutation {
+  reorderWidgets(input: {
+    patientId: "p-001"
+    positions: [
+      { widgetId: "w-001", row: 0, column: 0 },
+      { widgetId: "w-002", row: 0, column: 2 },
+      { widgetId: "w-003", row: 1, column: 0 }
+    ]
+  }) {
+    widgets {
+      id
+      row
+      column
+    }
+    message
+  }
+}
+```
+
+#### AI Widget Recommendations
+Get personalized widget recommendations:
+```graphql
+mutation {
+  recommendWidgets(patientId: "p-001") {
+    recommendations {
+      type
+      title
+      description
+      suggestedSize
+      priority
+    }
+    reasoning
+    message
+  }
+}
+```
+
+**Widget Features:**
+- 🎨 Drag-and-drop layout customization
+- 📊 Dynamic content generation
+- 🤖 AI-powered widget recommendations
+- 📱 Responsive grid system
+- 💾 Persistent user preferences
+- ⚡ Real-time data updates
 
 ## 🔧 Technical Stack
 

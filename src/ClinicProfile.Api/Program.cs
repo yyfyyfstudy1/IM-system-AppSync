@@ -49,6 +49,8 @@ builder.Services
     .AddSorting();
 
 builder.Services.AddSingleton<PatientRepository>();
+builder.Services.AddSingleton<WidgetRepository>();
+builder.Services.AddSingleton<WidgetContentService>();
 
 var app = builder.Build();
 

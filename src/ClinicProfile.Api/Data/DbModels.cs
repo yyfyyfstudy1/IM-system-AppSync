@@ -20,3 +20,18 @@ internal class PrescriptionRow { public string Id { get; set; } = default!; publ
 internal class DoctorVisitRow { public string DoctorId { get; set; } = default!; public string DoctorName { get; set; } = default!; public string Department { get; set; } = default!; public DateTime? LastVisitAt { get; set; } public string PatientId { get; set; } = default!; }
 internal class PostRow { public string Id { get; set; } = default!; public string Title { get; set; } = default!; public string? Excerpt { get; set; } public DateTime? PublishedAt { get; set; } public string PatientId { get; set; } = default!; }
 
+internal class WidgetRow
+{
+    public string Id { get; set; } = default!;
+    public string PatientId { get; set; } = default!;
+    public string Type { get; set; } = default!;
+    public string Title { get; set; } = default!;
+    public string Size { get; set; } = default!;
+    public int RowPosition { get; set; }
+    public int ColumnPosition { get; set; }
+    public bool IsVisible { get; set; }
+    public string? CustomConfig { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
+}
+
